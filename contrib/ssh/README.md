@@ -1,6 +1,6 @@
 # ssh and ssh-keygen for AmigaOS
 
-OpenSSH 10.6p2 (portable), the client and the key generator, for
+OpenSSH 10.7p2 (portable), the client and the key generator, for
 AmigaOS 3.x on a 68020 or better. It is built without OpenSSL, using
 OpenSSH's own algorithms:
 
@@ -98,5 +98,19 @@ Things in libnix that the port works around:
 * **`dup2()`:** it copies a descriptor without reference counting, so the
   handle is closed twice.
 * **`fopen("a+")`:** it can neither seek nor write.
+
+Newer toolchains (gcc 14 and later, and libnix with newlib-style headers)
+also need:
+
+* **Declarations:** `amiga_compat.h` defines `_GNU_SOURCE` and declares the
+  libnix and libsocket functions that not every libnix header declares
+  (`tcgetattr()`, `vasprintf()`, `nanosleep()`, `socketpair()` and others),
+  so none of them is called through an implicit declaration. On the 68k
+  that is a real bug for functions returning pointers (A0, not D0).
+* **`<sys/mman.h>`:** `amiga/include` has one for libnix versions without
+  it; `build.sh` uses it only then.
+* **`fchown()`:** a stub in `port-amiga.c`, weak in case libnix has one.
+* **`-Wno-error=incompatible-pointer-types`:** OpenSSH passes `u_int *` for
+  `uint32_t *`, which is `unsigned long` here. Both are 32 bits.
 * **`select()` and `tcsetattr()`:** `select()` can't wait for the console,
   and `tcsetattr()` has no raw mode.

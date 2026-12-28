@@ -1,6 +1,6 @@
 # Vim for AmigaOS
 
-Vim 9.2 (patch 1364) for AmigaOS 3.x on a 68020 or better. It's the "huge"
+Vim 9.2 (patch 1617) for AmigaOS 3.x on a 68020 or better. It's the "huge"
 build, without the GUI, built from Vim's own Amiga port with a few changes.
 
 ## In the AmiBash Terminal
@@ -93,9 +93,14 @@ What `vim-amiga.patch` changes:
 * **`os_amiga.c`, window size:** when a console has no console.device unit,
   Vim asks it with the window bounds report, then falls back to
   `$LINES`/`$COLUMNS`.
-* **`os_amiga.c`, missing functions:** `mch_calc_cell_size()` and
-  `mch_get_cmd_output_direct()`, which Vim 9.2 needs and the Amiga port
-  doesn't have.
+* **`os_amiga.c`, missing functions:** `mch_get_cmd_output_direct()`,
+  which Vim 9.2 needs and the Amiga port doesn't have.
+* **Compile fixes for the Amiga port:** `os_amiga.pro` declares an
+  `mch_rmdir()` function that doesn't exist (it's a macro in `os_amiga.h`),
+  and `get_fib()` has a `return;` in a function that returns a pointer.
+* **`fileio.c`:** `readdirex()` names a file's user and group with
+  `getpwuid()` and `getgrgid()`, which libnix doesn't have. On the Amiga the
+  names are empty, as on Windows.
 * **`os_amiga.c`, `--version`, `--help` and `-es`:** these no longer open a
   window.
 * **`term.c`:** 8 ANSI colours with the `amiga` terminal when
@@ -106,9 +111,6 @@ What `vim-amiga.patch` changes:
   window reports and resize events; converted, it became two bytes and the
   cursor keys inserted `<9b>A` as text.
 * **`optiondefs.h`:** `regexpengine` defaults to 1 on the Amiga.
-* **`ui.c`:** `breakcheck_recursive` is declared for all systems. Since
-  9.2.13xx it was declared only for Unix, VMS and Windows but used on all,
-  so Vim did not compile for the Amiga.
 * **`vim9cmds.c`:** the end of a compiled `while` loop is stored where
   `ISN_WHILE` keeps it. Vim wrote it through the `ISN_JUMP` member of the
   union, which only overlaps where an `int` is 4-byte aligned. On the 68k

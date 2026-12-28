@@ -6,6 +6,12 @@
 #ifndef AMIGA_COMPAT_H
 #define AMIGA_COMPAT_H
 
+/* newer libnix headers (newlib style) hide vasprintf(), cfgetospeed() and
+ * others unless asked for */
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE 1
+#endif
+
 #include <sys/types.h>
 
 int wcwidth(wchar_t);
@@ -33,5 +39,22 @@ ssize_t amiga_read(int, void *, size_t);
 /* O_NONBLOCK on sockets; libnix's fcntl() fails there: port-amiga-io.c */
 int amiga_fcntl(int, int, ...);
 #define fcntl amiga_fcntl
+
+/* termios: libnix has tcgetattr() and tcsetattr(), port-amiga.c the speeds;
+ * not every libnix declares them */
+#include <termios.h>
+int tcgetattr(int, struct termios *);
+int tcsetattr(int, int, const struct termios *);
+speed_t cfgetispeed(const struct termios *);
+speed_t cfgetospeed(const struct termios *);
+int cfsetispeed(struct termios *, speed_t);
+int cfsetospeed(struct termios *, speed_t);
+
+/* in libnix and libsocket, not declared by every libnix */
+#include <stdarg.h>
+int vasprintf(char **, const char *, va_list);
+int setgroupent(int);
+int nanosleep(const struct timespec *, struct timespec *);
+int socketpair(int, int, int, int *);
 
 #endif

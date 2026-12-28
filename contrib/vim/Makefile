@@ -13,8 +13,8 @@
 # $(VIM_GIT) $(VIM_TAG)^{}), make clean all, and refresh the patch if it no
 # longer applies.
 
-VIM_TAG    := v9.2.1364
-VIM_COMMIT := 1889c2f1a011b9572d65f20d84e316262de70dca
+VIM_TAG    := v9.2.1617
+VIM_COMMIT := 4b44ea34f2a5cbd4df36c2f125d9a1936c2e086c
 VIM_GIT    := https://github.com/vim/vim.git
 AMIGCC     ?= /home/user/toolchain/amiga
 SRC        := vim-src
@@ -25,12 +25,14 @@ PATCHLEVEL := $(lastword $(subst ., ,$(PATCHLEVEL)))
 all: vim runtime/.done
 
 CC     := $(AMIGCC)/bin/m68k-amigaos-gcc
+# -fcommon: term.c and termlib.c both define PC (gcc 10 and later made
+# that a link error)
 CFLAGS := -O2 -m68020 -noixemul -std=gnu99 -fno-strict-aliasing -DAMIGA \
 	  -DNO_ARP -DUSE_TMPNAM -DHAVE_TGETENT -DHAVE_TERMCAP -DNEW_SHELLSIZE \
 	  -DWORDS_BIGENDIAN -DHAVE_ERRNO_H -DHAVE_MATH_H \
 	  -DFEAT_BROWSE -DFEAT_MOUSE -DFEAT_HUGE \
 	  -DPATCHLEVEL=\"$(PATCHLEVEL)\" -DBUILDDATE=\"$(shell date +%d.%m.%Y)\" \
-	  -I$(SRC)/src -I$(SRC)/src/proto -Wno-attributes -w
+	  -I$(SRC)/src -I$(SRC)/src/proto -Wno-attributes -w -fcommon
 
 # the sources are the ones Vim's Make_ami.mak lists (its conditionals do
 # not parse with GNU make 4, so it is not run itself)

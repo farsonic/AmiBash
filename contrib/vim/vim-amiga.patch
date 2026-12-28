@@ -27,6 +27,39 @@ index 172292f..e8a3963 100644
    let b:undo_ftplugin ..= " | setlocal omnifunc<"
  endif
  
+diff --git a/src/fileio.c b/src/fileio.c
+index 756208f..49466d9 100644
+--- a/src/fileio.c
++++ b/src/fileio.c
+@@ -5072,18 +5072,28 @@ id_name_cache_clear(id_name_cache_T *cache)
+     static char_u *
+ lookup_user_name(long id)
+ {
++#  ifdef AMIGA
++    // no user and group database (libnix)
++    return (char_u *)"";
++#  else
+     struct passwd *pw = getpwuid((uid_t)id);
+ 
+     return pw == NULL ? (char_u *)"" : (char_u *)pw->pw_name;
++#  endif
+ }
+ 
+ #  if !defined(VMS) || (defined(VMS) && defined(HAVE_XOS_R_H))
+     static char_u *
+ lookup_group_name(long id)
+ {
++#  ifdef AMIGA
++    // no user and group database (libnix)
++    return (char_u *)"";
++#  else
+     struct group *gr = getgrgid((gid_t)id);
+ 
+     return gr == NULL ? (char_u *)"" : (char_u *)gr->gr_name;
++#  endif
+ }
+ #  endif
+ 
 diff --git a/src/highlight.c b/src/highlight.c
 index c76e250..1b93f94 100644
 --- a/src/highlight.c
@@ -45,7 +78,7 @@ index c76e250..1b93f94 100644
  #endif
  	apply_autocmds(EVENT_COLORSCHEMEPRE, name,
 diff --git a/src/optiondefs.h b/src/optiondefs.h
-index 8dc3183..7fe1967 100644
+index 3146838..36baf2b 100644
 --- a/src/optiondefs.h
 +++ b/src/optiondefs.h
 @@ -2185,7 +2185,14 @@ static struct vimoption options[] =
@@ -64,10 +97,10 @@ index 8dc3183..7fe1967 100644
  			    (char_u *)VAR_WIN, PV_RNU,
  			    did_set_number_relativenumber, NULL,
 diff --git a/src/os_amiga.c b/src/os_amiga.c
-index 1e36285..f0b27fc 100644
+index 10ecc0c..8f454f6 100644
 --- a/src/os_amiga.c
 +++ b/src/os_amiga.c
-@@ -158,6 +158,45 @@ mch_write(char_u *p, int len)
+@@ -148,6 +148,45 @@ mch_write(char_u *p, int len)
      Write(raw_out, (char *)p, (long)len);
  }
  
@@ -113,7 +146,7 @@ index 1e36285..f0b27fc 100644
  /*
   * mch_inchar(): low level input function.
   * Get a characters from the keyboard.
-@@ -213,7 +252,7 @@ mch_inchar(
+@@ -210,7 +249,7 @@ mch_inchar(
  	{
  	    // Convert from 'termencoding' to 'encoding'.
  	    if (input_conv.vc_type != CONV_NONE)
@@ -122,7 +155,7 @@ index 1e36285..f0b27fc 100644
  	    return len;
  	}
      }
-@@ -410,6 +449,25 @@ mch_check_win(int argc, char **argv)
+@@ -395,6 +434,25 @@ mch_check_win(int argc, char **argv)
  		usewin = TRUE;
  		break;
  
@@ -146,9 +179,18 @@ index 1e36285..f0b27fc 100644
 +		break;
 +
  	    case 'd':
- 		if (i < argc - 1
- #ifdef FEAT_DIFF
-@@ -1075,50 +1133,91 @@ mch_settmode(tmode_T tmode)
+ 		// require using "-dev", "-d" means diff mode
+ 		if (i < argc - 1 && argv[i][2] == 'e' && argv[i][3] == 'v')
+@@ -586,7 +644,7 @@ get_fib(char_u *fname)
+     fib = ALLOC_ONE(struct FileInfoBlock);
+ #endif
+     if (fib == NULL)
+-	return;
++	return NULL;
+ 
+     flock = safe_Lock((UBYTE *)fname, (long)ACCESS_READ);
+     if (flock == (BPTR)NULL || !Examine(flock, fib))
+@@ -1008,54 +1066,90 @@ mch_settmode(tmode_T tmode)
  #include <devices/conunit.h>
  
  /*
@@ -164,6 +206,8 @@ index 1e36285..f0b27fc 100644
 +    static int
 +bounds_report(void)
  {
+-    static bool have_size = false;
+-
 -    if (!term_console)
 +    int		old_tmode = cur_tmode;
 +    char	ctrl[] = "\x9b""0 q";
@@ -203,11 +247,17 @@ index 1e36285..f0b27fc 100644
 +	    answ[++len] = NUL;
 +	    if (answ[len - 1] == 'r')
  	    {
+-		int rows, cols;
+-
 -		// Parse result and set Vim globals.
--		if (sscanf(answ, scan, &Rows, &Columns) == 2)
+-		if (sscanf(answ, scan, &rows, &cols) == 2)
 +		if (sscanf(answ, "\x9b""1;1;%d;%d r", &r, &c) == 2
 +				    && r > 0 && r <= 1000 && c > 0 && c <= 1000)
  		{
+-		    Rows = rows;
+-		    Columns = cols;
+-		    have_size = true;
+-
 -		    // Restore console mode.
 -		    mch_settmode(old_tmode);
 -		    return OK;
@@ -218,10 +268,7 @@ index 1e36285..f0b27fc 100644
 +		break;
  	    }
  	}
--
--	// Restore console mode.
--	mch_settmode(old_tmode);
-     }
++    }
 +    mch_settmode(old_tmode);
 +    return ok;
 +}
@@ -247,7 +294,9 @@ index 1e36285..f0b27fc 100644
 +    Columns = n;
 +    return OK;
 +}
-+
+ 
+-	// Restore console mode.
+-	mch_settmode(old_tmode);
 +#if defined(__AROS__) || defined(__MORPHOS__)
 +/*
 + * Get console size in a system friendly way on AROS and MorphOS.
@@ -256,11 +305,19 @@ index 1e36285..f0b27fc 100644
 +    int
 +mch_get_shellsize(void)
 +{
++    static bool have_size = false;
++
 +    if (!term_console)
 +	return env_shellsize();
 +
 +    if (bounds_report() == OK)
++    {
++	have_size = true;
 +	return OK;
+     }
+ 
+     if (have_size)
+@@ -1063,6 +1157,8 @@ mch_get_shellsize(void)
  
      // I/O error. Default size fallback.
      term_console = FALSE;
@@ -269,7 +326,7 @@ index 1e36285..f0b27fc 100644
      Columns = 80;
      Rows = 24;
  
-@@ -1137,14 +1236,17 @@ mch_get_shellsize(void)
+@@ -1081,14 +1177,17 @@ mch_get_shellsize(void)
      char	    id_a[sizeof(struct InfoData) + 3];
  # endif
      struct InfoData *id=0;
@@ -290,7 +347,7 @@ index 1e36285..f0b27fc 100644
  # else
      id = (struct InfoData *)(((long)id_a + 3L) & ~3L);
  # endif
-@@ -1154,7 +1256,7 @@ mch_get_shellsize(void)
+@@ -1098,7 +1197,7 @@ mch_get_shellsize(void)
       * Unfortunately, under DOS 2.0x this redraws the window and it
       * is rarely needed, so we skip it now, unless we changed the size.
       */
@@ -299,7 +356,7 @@ index 1e36285..f0b27fc 100644
  	OUT_STR("\233t\233u");	// CSI t CSI u
      out_flush();
  
-@@ -1164,35 +1266,42 @@ mch_get_shellsize(void)
+@@ -1108,35 +1207,42 @@ mch_get_shellsize(void)
  	// it's not an amiga window, maybe aux device
  	// terminal type should be set
  	term_console = FALSE;
@@ -348,20 +405,10 @@ index 1e36285..f0b27fc 100644
  }
  #endif
  
-@@ -1818,3 +1927,53 @@ mch_get_random(char_u *buf, int len)
+@@ -1655,3 +1761,43 @@ mch_get_random(char_u *buf, int len)
      Close(fh);
      return status;
  }
-+
-+/*
-+ * The size of a character cell in pixels: not known in a console.
-+ */
-+    void
-+mch_calc_cell_size(struct cellsize *cs_out)
-+{
-+    cs_out->cs_xpixel = 0;
-+    cs_out->cs_ypixel = 0;
-+}
 +
 +/*
 + * system() and systemlist() with a List: there is no execvp(), so quote the
@@ -403,22 +450,20 @@ index 1e36285..f0b27fc 100644
 +    return res;
 +}
 diff --git a/src/proto/os_amiga.pro b/src/proto/os_amiga.pro
-index 8651dd6..29a9497 100644
+index 8440e66..7446202 100644
 --- a/src/proto/os_amiga.pro
 +++ b/src/proto/os_amiga.pro
-@@ -43,4 +43,7 @@ int mch_has_wildcard(char_u *p);
+@@ -44,4 +44,5 @@ int mch_has_wildcard(char_u *p);
  char_u *mch_getenv(char_u *var);
  int mch_setenv(char *var, char *value, int x);
  int mch_get_random(char_u *buf, int len);
-+int mch_rmdir(char_u *name);
-+void mch_calc_cell_size(struct cellsize *cs_out);
 +char_u *mch_get_cmd_output_direct(char **argv, char_u *infile, int flags, int *ret_len);
  // vim: ft=c
 diff --git a/src/term.c b/src/term.c
-index 52efae1..fd41df5 100644
+index 138f063..af40a21 100644
 --- a/src/term.c
 +++ b/src/term.c
-@@ -2407,6 +2407,21 @@ set_termname(char_u *term)
+@@ -2412,6 +2412,21 @@ set_termname(char_u *term, bool keep_termcaps UNUSED)
  	term_console = TRUE;
  # ifdef AMIGA
  	win_resize_on();	// enable window resizing reports
@@ -440,31 +485,8 @@ index 52efae1..fd41df5 100644
  # endif
      }
  #endif
-diff --git a/src/ui.c b/src/ui.c
-index 1616ecf..8bb7ec8 100644
---- a/src/ui.c
-+++ b/src/ui.c
-@@ -63,6 +63,10 @@ ui_write(char_u *s, int len, int console UNUSED)
- #endif
- }
- 
-+// true while inside ui_breakcheck_force() (used on all systems, not only
-+// those below)
-+static bool breakcheck_recursive = false;
-+
- #if defined(UNIX) || defined(VMS) || defined(MSWIN)
- /*
-  * When executing an external program, there may be some typed characters that
-@@ -72,7 +76,6 @@ ui_write(char_u *s, int len, int console UNUSED)
- static char_u *ta_str = NULL;
- static int ta_off;	// offset for next char to use when ta_str != NULL
- static int ta_len;	// length of ta_str when it's not NULL
--static bool breakcheck_recursive = false;	// true while inside ui_breakcheck_force()
- 
-     void
- ui_inchar_undo(char_u *s, int len)
 diff --git a/src/vim9cmds.c b/src/vim9cmds.c
-index fae7d03..da31856 100644
+index 47cd3d5..1a3b0c6 100644
 --- a/src/vim9cmds.c
 +++ b/src/vim9cmds.c
 @@ -386,7 +386,13 @@ compile_fill_jump_to_end(endlabel_T **el, int jump_where, cctx_T *cctx)

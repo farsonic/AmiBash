@@ -214,6 +214,18 @@ git clone https://codeberg.org/bebbo/amiga-gcc     # no longer on GitHub
 cd amiga-gcc && make min ndk -j4 PREFIX=/home/user/toolchain/amiga
 ```
 
+If Codeberg can't be reached (it can block cloud IP addresses), the
+AmigaPorts Docker image has a ready-built toolchain from the same lineage
+(gcc 16, with a newer libnix whose headers are newlib style). Vim and ssh
+build with it too:
+
+```sh
+dockerd &                      # if no Docker daemon is running
+docker pull amigadev/crosstools:m68k-amigaos
+cid=$(docker create amigadev/crosstools:m68k-amigaos)
+docker cp $cid:/opt/m68k-amigaos /home/user/toolchain/amiga && docker rm $cid
+```
+
 The result is `/home/user/toolchain/amiga/bin/m68k-amigaos-gcc`; link with
 `-noixemul` for libnix.
 

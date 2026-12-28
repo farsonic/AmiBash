@@ -7,8 +7,12 @@ A=$(cd "$(dirname "$0")" && pwd)
 AMIGCC=${AMIGCC:-/home/user/toolchain/amiga}
 export PATH=$AMIGCC/bin:$PATH
 cd "$D"
+# newer toolchains' libnix has no <sys/mman.h>: use ours
+INC=
+echo '#include <sys/mman.h>' | m68k-amigaos-gcc -noixemul -E - >/dev/null 2>&1 ||
+    INC="-I$A/include"
 ./configure --host=m68k-amigaos \
-    CC="m68k-amigaos-gcc -noixemul -m68020" CFLAGS="-O2" LIBS="-lsocket" \
+    CC="m68k-amigaos-gcc -noixemul -m68020" CFLAGS="-O2 -Wno-error=incompatible-pointer-types" CPPFLAGS="$INC" LIBS="-lsocket" \
     --prefix=/ssh \
     --without-openssl --without-zlib --without-pam --without-selinux \
     --without-kerberos5 --without-libedit --without-ldns \

@@ -5,8 +5,8 @@
 #   make          fetch and check OpenSSH, patch it, build ssh and ssh-keygen
 #   make clean
 
-OPENSSH := openssh-10.6p2
-SHA256  := 9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b
+OPENSSH := openssh-10.7p2
+SHA256  := 16f91007ae0b9730bafaa2d5f2ecf085e03e815d2c4283c325b4bfbb20d12460
 URL     := https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/$(OPENSSH).tar.gz
 AMIGCC  ?= /home/user/toolchain/amiga
 export AMIGCC
@@ -20,7 +20,8 @@ ssh ssh-keygen: $(OPENSSH)/.patched $(wildcard amiga/*)
 
 $(OPENSSH)/.patched: $(OPENSSH).tar.gz openssh-amiga.patch
 	rm -rf $(OPENSSH)
-	tar xzf $(OPENSSH).tar.gz
+	mkdir $(OPENSSH)
+	tar xzf $(OPENSSH).tar.gz -C $(OPENSSH) --strip-components=1
 	cd $(OPENSSH) && patch -s -p1 <../openssh-amiga.patch
 	touch $@
 

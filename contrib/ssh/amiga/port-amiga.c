@@ -98,6 +98,15 @@ fchmod(int fd, mode_t mode)
 }
 
 /*
+ * Files have no owners on AmigaOS.  Weak, as some libnix versions have it.
+ */
+__attribute__((weak)) int
+fchown(int fd, uid_t owner, gid_t group)
+{
+	return 0;
+}
+
+/*
  * The serial line speed of a console: there is none.
  */
 speed_t cfgetispeed(const struct termios *t) { return B9600; }
